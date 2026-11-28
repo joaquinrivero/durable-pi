@@ -110,6 +110,8 @@ export interface SessionSummary {
   name: string;
   cwd: string;
   model: string;
+  /** The provider of `model`: one model id can be offered by several. */
+  provider?: string;
   createdAt: number;
   dbPath: string;
   busy: boolean;

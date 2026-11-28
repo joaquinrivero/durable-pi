@@ -1162,6 +1162,7 @@ export class Store {
       name: row.name,
       cwd: row.cwd,
       model: row.model,
+      provider: row.provider,
       createdAt: row.createdAt,
       dbPath: row.dbPath,
       compaction: this.compactionOf(row.id),
