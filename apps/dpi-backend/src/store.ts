@@ -60,6 +60,7 @@ import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { SearchTools } from "./search-tools.js";
 import { ProjectContext } from "./project-context.js";
 import { Approvals, createApprovalGate } from "./approvals.js";
+import { loadProviderExtensions } from "./providers.js";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createPlayground, Workspace, type SpawnSession } from "./extensions.js";
@@ -104,6 +105,8 @@ export interface StoreOptions {
   runtime?: ModelRuntime;
   /** bash, write, and edit wait for a person's approval. Default true. */
   approvals?: boolean;
+  /** pi provider: Pi extension modules that register model providers. */
+  providerExtensions?: string[];
 }
 
 /** Agent documents a client may read or stream, by kind. */
@@ -234,6 +237,10 @@ export class Store {
       options.provider === "pi"
         ? await ModelRuntime.create({ modelsStorePath: join(dataDir, "models-store.json") })
         : undefined;
+    if (runtime && options.providerExtensions?.length) {
+      const added = await loadProviderExtensions(runtime, options.providerExtensions);
+      console.log(`providers from Pi extensions: ${added.join(", ") || "none"}`);
+    }
     const store = new Store({ ...options, dataDir, runtime });
     // Start dirs are where new sessions begin; create any that do not exist yet.
     await Promise.all(options.startDirs.map((dir) => mkdir(dir, { recursive: true }).catch(() => {})));

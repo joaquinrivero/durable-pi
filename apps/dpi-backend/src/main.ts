@@ -17,6 +17,7 @@ const store = await Store.open({
   defaultModel: config.defaultModel,
   models: config.models,
   approvals: config.approvals,
+  providerExtensions: config.providerExtensions,
 });
 
 const app = express();

@@ -26,6 +26,8 @@ export interface BackendConfig {
   models: string[];
   /** Whether bash, write, and edit wait for a person's approval. Default true. */
   approvals: boolean;
+  /** pi provider: Pi extension modules whose registerProvider calls add model providers (such as slicc-adobe). */
+  providerExtensions: string[];
   token: string;
 }
 
@@ -44,6 +46,8 @@ export interface DeviceSettings {
   enabledModels?: string[];
   /** bash, write, and edit wait for a person to allow them. Default true. */
   approvals?: boolean;
+  /** Paths to Pi extension modules that register model providers, such as "~/src/slicc-adobe/index.ts". */
+  providerExtensions?: string[];
 }
 
 const PROVIDERS = ["openrouter", "faux", "pi"] as const;
@@ -79,6 +83,7 @@ export function readSettings(file: string): DeviceSettings {
   if (s.approvals !== undefined && typeof s.approvals !== "boolean") throw Error(`${file}: approvals must be true or false`);
   strings(s.startDirs, "startDirs", file);
   strings(s.enabledModels, "enabledModels", file);
+  strings(s.providerExtensions, "providerExtensions", file);
   return s as DeviceSettings;
 }
 
@@ -139,6 +144,7 @@ export function loadConfig(argv = process.argv.slice(2), env = process.env): Bac
       : providerOf(s.provider, settingsFile),
     defaultModel: env.DPI_DEFAULT_MODEL || defaultRef(s.defaultProvider, s.defaultModel),
     models: envModels ?? s.enabledModels ?? [],
+    providerExtensions: s.providerExtensions ?? [],
     approvals: env.DPI_APPROVALS !== undefined ? !/^(0|false|off|no)$/i.test(env.DPI_APPROVALS) : (s.approvals ?? true),
     token: env.DPI_TOKEN || readAuthToken(authFile) || "",
   };
