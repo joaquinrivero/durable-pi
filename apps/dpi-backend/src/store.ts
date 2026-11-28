@@ -58,6 +58,7 @@ import {
 } from "@earendil-works/pi-durable";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { SearchTools } from "./search-tools.js";
+import { ProjectContext } from "./project-context.js";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createPlayground, Workspace, type SpawnSession } from "./extensions.js";
@@ -572,6 +573,7 @@ export class Store {
       const registry = createRegistry();
       registry.install(CodingTools);
       registry.install(SearchTools);
+      registry.install(ProjectContext);
       const jobs = createJobs({ shared: this.shared, sessionId: row.id });
       const compaction = () => this.compactionOf(row.id);
       const playground = createPlayground(this.shared, row.id, this.spawnSession, jobs);
@@ -590,7 +592,7 @@ export class Store {
             await tx.doc(JobRuns, c.id);
           },
           settings: {
-            extensions: [CodingTools, SearchTools, playground],
+            extensions: [CodingTools, SearchTools, ProjectContext, playground],
             // Read at every use, so a PATCH .../compaction applies from the next request.
             get compaction() {
               return compaction();
