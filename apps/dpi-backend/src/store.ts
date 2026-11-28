@@ -59,6 +59,7 @@ import {
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { SearchTools } from "./search-tools.js";
 import { ProjectContext } from "./project-context.js";
+import { Approvals, createApprovalGate } from "./approvals.js";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createPlayground, Workspace, type SpawnSession } from "./extensions.js";
@@ -101,6 +102,8 @@ export interface StoreOptions {
   models?: string[];
   /** pi provider: Pi's model runtime, with its sign-ins (auth.json, subscriptions). Made by `open`. */
   runtime?: ModelRuntime;
+  /** bash, write, and edit wait for a person's approval. Default true. */
+  approvals?: boolean;
 }
 
 /** Agent documents a client may read or stream, by kind. */
@@ -153,6 +156,8 @@ const decodeCursor = (cursor?: string) => {
 export class Store {
   readonly models: Models;
   readonly opened = new Map<string, Opened>();
+  /** Calls that wait for a person, on every session of the device. */
+  readonly approvals = new Approvals(() => this.notify());
   readonly errors = new Map<string, string>();
   readonly catalog: DatabaseSync;
   readonly startedAt = Date.now();
@@ -574,6 +579,12 @@ export class Store {
       registry.install(CodingTools);
       registry.install(SearchTools);
       registry.install(ProjectContext);
+      const gate = createApprovalGate(
+        this.approvals,
+        { id: row.id, name: () => this.list().find((r) => r.id === row.id)?.name ?? row.name },
+        () => this.options.approvals !== false,
+      );
+      registry.install(gate);
       const jobs = createJobs({ shared: this.shared, sessionId: row.id });
       const compaction = () => this.compactionOf(row.id);
       const playground = createPlayground(this.shared, row.id, this.spawnSession, jobs);
@@ -592,7 +603,7 @@ export class Store {
             await tx.doc(JobRuns, c.id);
           },
           settings: {
-            extensions: [CodingTools, SearchTools, ProjectContext, playground],
+            extensions: [CodingTools, SearchTools, ProjectContext, gate, playground],
             // Read at every use, so a PATCH .../compaction applies from the next request.
             get compaction() {
               return compaction();
@@ -1159,7 +1170,7 @@ export class Store {
 
   async tree(): Promise<DeviceTree> {
     const sessions = await Promise.all(this.list().map((row) => this.sessionSummary(row)));
-    return { uid: this.uid, name: this.name, sessions, at: Date.now() };
+    return { uid: this.uid, name: this.name, sessions, approvals: this.approvals.list(), at: Date.now() };
   }
 
   // ------------------------------------------------------------ demo extension

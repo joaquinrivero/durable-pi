@@ -24,6 +24,8 @@ export interface BackendConfig {
   defaultModel?: string;
   /** pi provider: `provider/modelId` patterns to offer, `*` matching anything; empty offers every signed-in model. */
   models: string[];
+  /** Whether bash, write, and edit wait for a person's approval. Default true. */
+  approvals: boolean;
   token: string;
 }
 
@@ -40,6 +42,8 @@ export interface DeviceSettings {
   defaultModel?: string;
   /** As in Pi: `provider/modelId` patterns, `*` matching anything. */
   enabledModels?: string[];
+  /** bash, write, and edit wait for a person to allow them. Default true. */
+  approvals?: boolean;
 }
 
 const PROVIDERS = ["openrouter", "faux", "pi"] as const;
@@ -72,6 +76,7 @@ export function readSettings(file: string): DeviceSettings {
   for (const key of ["name", "host", "dataDir", "provider", "defaultProvider", "defaultModel"])
     if (s[key] !== undefined && typeof s[key] !== "string") throw Error(`${file}: ${key} must be a string`);
   if (s.port !== undefined && typeof s.port !== "number") throw Error(`${file}: port must be a number`);
+  if (s.approvals !== undefined && typeof s.approvals !== "boolean") throw Error(`${file}: approvals must be true or false`);
   strings(s.startDirs, "startDirs", file);
   strings(s.enabledModels, "enabledModels", file);
   return s as DeviceSettings;
@@ -134,6 +139,7 @@ export function loadConfig(argv = process.argv.slice(2), env = process.env): Bac
       : providerOf(s.provider, settingsFile),
     defaultModel: env.DPI_DEFAULT_MODEL || defaultRef(s.defaultProvider, s.defaultModel),
     models: envModels ?? s.enabledModels ?? [],
+    approvals: env.DPI_APPROVALS !== undefined ? !/^(0|false|off|no)$/i.test(env.DPI_APPROVALS) : (s.approvals ?? true),
     token: env.DPI_TOKEN || readAuthToken(authFile) || "",
   };
   if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535)

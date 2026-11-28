@@ -16,6 +16,7 @@ const store = await Store.open({
   provider: config.provider,
   defaultModel: config.defaultModel,
   models: config.models,
+  approvals: config.approvals,
 });
 
 const app = express();
@@ -30,6 +31,7 @@ server.keepAliveTimeout = 65_000;
 server.listen(config.port, config.host, () => {
   console.log(`dpi-backend "${config.name}" (uid ${store.uid}) on http://${config.host}:${config.port}`);
   console.log(`data: ${config.dataDir}  start dirs: ${config.startDirs.join(", ")}  provider: ${config.provider}`);
+  console.log(`approvals: ${config.approvals ? "bash, write, and edit wait for a person" : "off"}`);
   if (config.provider === "pi") console.log(`models: ${config.models.join(", ") || "every signed-in model"}  default: ${config.defaultModel ?? "first offered"}  settings: ${config.settingsFile}`);
   if (config.host === "0.0.0.0")
     for (const addresses of Object.values(networkInterfaces()))

@@ -51,6 +51,19 @@ export function v1(store: Store) {
   // ---------------------------------------------------------- device
   r.get("/device", (_req, res) => res.json(store.deviceInfo()));
   r.get("/tree", route(async (_req, res) => res.json(await store.tree())));
+  r.get("/approvals", route(async (_req, res) => res.json(store.approvals.list())));
+  r.post(
+    "/approvals/:id",
+    route(async (req, res) => {
+      const body = (req.body ?? {}) as { allow?: unknown; by?: unknown; reason?: unknown };
+      if (typeof body.allow !== "boolean") throw invalid("allow must be true or false");
+      const by = typeof body.by === "string" && body.by.trim() ? body.by.trim().slice(0, 80) : "a person";
+      const reason = typeof body.reason === "string" && body.reason.trim() ? body.reason.trim().slice(0, 500) : undefined;
+      const answered = store.approvals.answer(param(req, "id"), { allow: body.allow, by, ...(reason ? { reason } : {}) });
+      if (!answered) return void res.status(404).json({ error: { code: "not_found", message: "No approval waits with that id: answered already, or its agent stopped." } });
+      res.json({ ok: true });
+    }),
+  );
   r.get("/events", (req, res, next) => {
     try {
       deviceStream(store, req, res);

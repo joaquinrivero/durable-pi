@@ -162,6 +162,16 @@ export interface DeviceTree {
   uid: string;
   name: string;
   sessions: SessionSummary[];
+  /** Calls that wait for a person to allow or deny them, oldest first. */
+  approvals?: {
+    id: string;
+    sessionId: string;
+    session: string;
+    agentId: number;
+    tool: string;
+    summary: string;
+    at: number;
+  }[];
   at: number;
 }
 

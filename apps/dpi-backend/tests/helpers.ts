@@ -14,10 +14,17 @@ export async function until(fn: () => Promise<boolean>, timeout = 15000, what = 
 }
 export const faux = { provider: "faux", modelId: "echo" };
 
-export async function tempStore() {
+/** A store in a temporary folder. Approvals are off unless a test turns them on: most tests run bash with nobody to ask. */
+export async function tempStore(extra: { approvals?: boolean } = {}) {
   const root = await realpath(await mkdtemp(join(tmpdir(), "dpi-be-")));
   await mkdir(join(root, "work", "project", "nested"), { recursive: true });
-  const options = { dataDir: join(root, "data"), startDirs: [join(root, "work")], name: "test", provider: "faux" as const };
+  const options = {
+    dataDir: join(root, "data"),
+    startDirs: [join(root, "work")],
+    name: "test",
+    provider: "faux" as const,
+    approvals: extra.approvals ?? false,
+  };
   return {
     root,
     work: join(root, "work"),
@@ -58,6 +65,7 @@ export async function bootServer(opts: { home: string; startDirs: string; token:
         DPI_ENV_FILE: resolve(opts.home, "none.env"),
         DPI_TOKEN: opts.token,
         DPI_PROVIDER: "faux",
+        DPI_APPROVALS: "off",
         DPI_START_DIRS: opts.startDirs,
         DPI_DEVICE_NAME: opts.name ?? "test-device",
       },
